@@ -203,4 +203,40 @@ final class GenericHIDTests: XCTestCase {
         XCTAssertEqual(HIDElementDescriptor.kind(forIOHIDElementType: 1), .misc)
         XCTAssertEqual(HIDElementDescriptor.kind(forIOHIDElementType: 129), .other)
     }
+
+    // MARK: Devices chip highlight
+
+    func testChipLookupLightsUpCaptureAndOtherNonstandardNames() {
+        let capture = ControllerButton.namedGCElement("Capture")
+        XCTAssertEqual(ControllerButton.matchingChipName("Capture"), capture)
+        XCTAssertEqual(
+            ControllerButton.matchingChipName("Capture", pressedIDs: [capture.id]),
+            capture
+        )
+        XCTAssertTrue(
+            Set([capture.id]).contains(ControllerButton.matchingChipName("Capture", pressedIDs: [capture.id]).id)
+        )
+
+        let extra = ControllerButton.namedGCElement("Button 15")
+        XCTAssertEqual(ControllerButton.matchingChipName("Button 15", pressedIDs: [extra.id]), extra)
+        XCTAssertEqual(ControllerButton.matchingChipName("gc:Button 15"), extra)
+    }
+
+    func testChipLookupStillMatchesCatalogNames() {
+        XCTAssertEqual(ControllerButton.matchingChipName("A / Cross"), .a)
+        XCTAssertEqual(ControllerButton.matchingChipName("Home", pressedIDs: [ControllerButton.home.id]), .home)
+        XCTAssertEqual(ControllerButton.matchingChipName("Left Stick Up"), .leftStickUp)
+        XCTAssertEqual(ControllerButton.matchingChipName("ZL / LT"), .leftTrigger)
+        XCTAssertEqual(ControllerButton.matchingChipName("a"), .a)
+    }
+
+    func testChipLookupPrefersThePressedIDWhenDisplayNamesCollide() {
+        // A custom id whose display name is the raw id must still highlight, and
+        // must not be rewritten as gc:…
+        let custom = ControllerButton(id: "paddle")
+        XCTAssertEqual(
+            ControllerButton.matchingChipName("paddle", pressedIDs: [custom.id]),
+            custom
+        )
+    }
 }
