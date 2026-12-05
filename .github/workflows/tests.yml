@@ -2,11 +2,31 @@ name: Core tests
 
 on:
   push:
+    paths:
+      - ".github/workflows/tests.yml"
+      - "App/**"
+      - "Sources/**"
+      - "Tests/**"
+      - "Package.swift"
+      - "GamepadKeymapper.xcodeproj/**"
+      - "Scripts/**"
   pull_request:
+    paths:
+      - ".github/workflows/tests.yml"
+      - "App/**"
+      - "Sources/**"
+      - "Tests/**"
+      - "Package.swift"
+      - "GamepadKeymapper.xcodeproj/**"
+      - "Scripts/**"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: swift-actions/setup-swift@v2
@@ -18,7 +38,7 @@ jobs:
         run: bash Scripts/security-scan.sh
 
   macos-build:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - name: Build
