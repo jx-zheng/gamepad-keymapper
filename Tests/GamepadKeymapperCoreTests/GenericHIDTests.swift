@@ -47,7 +47,7 @@ final class GenericHIDTests: XCTestCase {
     // MARK: HORIPAD fixture
 
     func testFixtureDecodes() {
-        XCTAssertEqual(HORIPADFixture.elements.count, 23)
+        XCTAssertEqual(HORIPADFixture.elements.count, 19)
     }
 
     func testHORIPADLayoutUsesNintendoLabels() {
@@ -61,16 +61,15 @@ final class GenericHIDTests: XCTestCase {
         for (usage, button) in expected {
             XCTAssertEqual(layout.role(for: HORIPADFixture.cookie(page: 9, usage: usage)), .button(button), "button \(usage)")
         }
-        XCTAssertEqual(layout.role(for: HORIPADFixture.cookie(page: 9, usage: 15)), .button(.namedGCElement("Button 15")))
+        XCTAssertEqual(Set(HORIPADFixture.elements.map(\.cookie)), Set(4...22))
+        XCTAssertFalse(HORIPADFixture.elements.contains { $0.usagePage == 9 && $0.usage >= 15 })
         XCTAssertEqual(layout.role(for: HORIPADFixture.cookie(page: 1, usage: 0x39)), .hat)
         XCTAssertEqual(layout.role(for: HORIPADFixture.cookie(page: 1, usage: 0x30)), .stick(.left, .x))
         XCTAssertEqual(layout.role(for: HORIPADFixture.cookie(page: 1, usage: 0x31)), .stick(.left, .y))
         XCTAssertEqual(layout.role(for: HORIPADFixture.cookie(page: 1, usage: 0x32)), .stick(.right, .x))
         XCTAssertEqual(layout.role(for: HORIPADFixture.cookie(page: 1, usage: 0x35)), .stick(.right, .y))
-        guard case .ignored = layout.role(for: HORIPADFixture.cookie(page: 0xFF00, usage: 0x20)) else {
-            return XCTFail("vendor byte must be ignored")
-        }
-        XCTAssertNil(layout.role(for: 24), "output elements are not inputs")
+        XCTAssertNil(layout.role(for: 2), "cookies below 4 are not on this unit")
+        XCTAssertNil(layout.role(for: 23), "vendor and output elements are absent")
         XCTAssertTrue(layout.hasHat)
         let ids = Set(layout.controls.map(\.id))
         for id in ["a", "b", "x", "y", "leftShoulder", "rightShoulder", "leftTrigger", "rightTrigger",
