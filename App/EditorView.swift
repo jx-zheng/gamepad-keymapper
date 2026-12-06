@@ -1251,7 +1251,7 @@ private struct DevicesView: View {
     }
 
     private func inputChip(_ name: String, pressedIDs: Set<String>) -> some View {
-        let button = ControllerButton.catalog.first { $0.displayName == name } ?? ControllerButton(id: name)
+        let button = ControllerButton.matchingChipName(name, pressedIDs: pressedIDs)
         let active = pressedIDs.contains(button.id)
         return HStack(spacing: 6) {
             ControlGlyph(button: button)

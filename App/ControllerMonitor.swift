@@ -66,6 +66,7 @@ final class ControllerMonitor: NSObject {
     private var pendingMotion: [String: InputBatch.Motion] = [:]
     private var drainScheduled = false
     private var joyConHID: JoyConHIDMonitor?
+    private var genericHID: GenericHIDMonitor?
 
     init(queue: DispatchQueue) {
         self.queue = queue
@@ -85,12 +86,43 @@ final class ControllerMonitor: NSObject {
         }
         joyConHID = hid
         hid.start()
+        let generic = GenericHIDMonitor(callbacks: GenericHIDMonitor.Callbacks(
+            edge: { [weak self] sessionID, category, button, pressed in
+                self?.enqueueEdge(InputBatch.Edge(
+                    sessionID: sessionID,
+                    category: category,
+                    button: button,
+                    pressed: pressed,
+                    time: CACurrentMediaTime()
+                ))
+            },
+            stick: { [weak self] sessionID, category, side, x, y in
+                self?.enqueueStick(InputBatch.Stick(
+                    sessionID: sessionID,
+                    category: category,
+                    side: side,
+                    x: x,
+                    y: y,
+                    time: CACurrentMediaTime()
+                ))
+            },
+            topology: { [weak self] in
+                self?.onTopology?()
+            },
+            disconnected: { [weak self] sessionID in
+                self?.onDisconnected?(sessionID)
+            }
+        ))
+        genericHID = generic
+        generic.start()
         onTopology?()
     }
 
     func stop() {
         joyConHID?.stop()
         joyConHID = nil
+        genericHID?.stop()
+        genericHID = nil
         NotificationCenter.default.removeObserver(self)
         lock.lock()
         let current = Array(sessions.values)
@@ -118,7 +150,7 @@ final class ControllerMonitor: NSObject {
         lock.lock()
         let current = sessions.values.sorted { $0.displayName < $1.displayName }
         lock.unlock()
-        return current.map { session in
+        let gameControllers = current.map { session in
             ControllerSnapshot(
                 id: session.sessionID,
                 name: session.displayName,
@@ -129,6 +161,8 @@ final class ControllerMonitor: NSObject {
                 pressed: pressed(session.sessionID)
             )
         }
+        // GameController pads keep their order; generic HID pads follow.
+        return gameControllers + (genericHID?.snapshots(pressed: pressed) ?? [])
     }
 
     @objc private func controllerConnected(_ note: Notification) {

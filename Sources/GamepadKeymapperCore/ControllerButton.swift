@@ -58,6 +58,26 @@ struct ControllerButton: Hashable, Equatable, Codable {
         ControllerButton(id: "gc:\(name)")
     }
 
+    /// Resolves a Devices-tab chip label back to the control it represents.
+    ///
+    /// Chips are labeled with `displayName`. Catalog names such as “A / Cross”
+    /// match directly. Names stored as `gc:<element>` (Capture, or any other
+    /// name GameController or the generic HID path did not map) display without
+    /// that prefix, so the prefix is restored. A currently pressed id whose
+    /// display name matches wins, which is what turns the chip blue.
+    static func matchingChipName(_ name: String, pressedIDs: Set<String> = []) -> ControllerButton {
+        if let id = pressedIDs.first(where: { ControllerButton(id: $0).displayName == name }) {
+            return ControllerButton(id: id)
+        }
+        if let known = catalog.first(where: { $0.displayName == name || $0.id == name }) {
+            return known
+        }
+        if name.hasPrefix("gc:") {
+            return ControllerButton(id: name)
+        }
+        return namedGCElement(name)
+    }
+
     /// Shoulder and trigger names GameController uses besides the standard `GCInput…` constants.
     ///
     /// A lone Joy-Con often labels the trigger `ZR` or `ZL` (or an SF Symbol such as `zr.circle`)

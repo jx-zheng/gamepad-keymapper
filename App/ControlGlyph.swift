@@ -80,6 +80,15 @@ struct ControlGlyph: View {
             RoundedRectangle(cornerRadius: 2, style: .continuous)
                 .strokeBorder(Color.primary, lineWidth: 1.2)
                 .frame(width: 16, height: 10)
+        case "gc:Capture", "Capture":
+            // Switch Capture button: a small square with a dot.
+            ZStack {
+                RoundedRectangle(cornerRadius: 2, style: .continuous)
+                    .strokeBorder(Color.primary, lineWidth: 1.2)
+                    .frame(width: 12, height: 12)
+                Circle()
+                    .frame(width: 5, height: 5)
+            }
         default:
             Image(systemName: "gamecontroller")
                 .font(.system(size: 11, weight: .semibold))
